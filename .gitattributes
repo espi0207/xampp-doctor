@@ -1,0 +1,4 @@
+# Windows necesita los .bat con saltos de línea CRLF; el resto también se deja así
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.txt text eol=crlf

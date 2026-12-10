@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  comprobar:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sintaxis en Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $err = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD\herramientas\xampp-doctor.ps1", [ref]$null, [ref]$err)
+          if ($err) { $err | ForEach-Object { Write-Host "$($_.Extent.StartLineNumber): $($_.Message)" }; exit 1 }
+          Write-Host 'Sin errores de sintaxis (5.1)'
+
+      - name: Sintaxis en PowerShell 7
+        shell: pwsh
+        run: |
+          $err = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile("$PWD/herramientas/xampp-doctor.ps1", [ref]$null, [ref]$err)
+          if ($err) { $err | ForEach-Object { Write-Host "$($_.Extent.StartLineNumber): $($_.Message)" }; exit 1 }
+          Write-Host 'Sin errores de sintaxis (7)'
+
+      - name: PSScriptAnalyzer (solo errores)
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $r = Invoke-ScriptAnalyzer -Path herramientas/xampp-doctor.ps1 -Severity Error
+          $r | Format-Table -AutoSize
+          if ($r) { exit 1 }
+
+      - name: Los .bat llegan con CRLF
+        shell: pwsh
+        run: |
+          foreach ($f in Get-ChildItem *.bat) {
+            $t = [IO.File]::ReadAllText($f.FullName)
+            if ($t -match "(?<!`r)`n") { Write-Host "$($f.Name) tiene saltos LF"; exit 1 }
+          }
+          Write-Host 'Todos los .bat con CRLF'

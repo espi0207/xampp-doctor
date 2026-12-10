@@ -1,0 +1,69 @@
+﻿XAMPP - diagnóstico y reparación
+================================
+
+1-DIAGNOSTICO.bat  Doble clic. Revisa todo XAMPP sin cambiar nada y deja
+                   un informe en la carpeta "informes".
+2-REPARAR.bat      Doble clic. Hace el mismo diagnóstico, arregla lo que
+                   tenga arreglo y vuelve a comprobarlo todo.
+
+3-DESHACER.bat     Doble clic. Devuelve la configuración a como estaba antes
+                   de una reparación (por defecto, la última). Guarda antes
+                   lo de ahora, por si hay que volver.
+
+Los tres piden permiso de administrador (dile que sí).
+
+2-REPARAR no se para a preguntar: hace solo todo lo que no borra nada de
+los alumnos (bases y webs nunca se tocan), repite hasta 3 pasadas y acaba
+con TODO BIEN (verde) o QUEDA ALGO (rojo). Solo pregunta antes de instalar
+Visual C++ o de crear una carpeta de datos vacía.
+Los usuarios de MySQL creados a mano no se pierden: si sus tablas se
+rompen, primero las rehace el propio MySQL a partir de sus datos, y si hay
+que reponer las de fábrica, guarda antes los usuarios y los vuelve a poner.
+Si la configuración de Apache tiene un error (un host virtual mal escrito,
+un bloque sin cerrar...), desactiva solo esa línea o ese bloque: queda como
+comentario "# [desactivada por 2-REPARAR]". Igual con las extensiones de
+php.ini que no existen ("; desactivada por 2-REPARAR"). 3-DESHACER lo vuelve
+a dejar como estaba.
+Si el panel de XAMPP está abierto, 2-REPARAR lo cierra antes de tocar nada y
+lo vuelve a abrir al acabar (el panel solo lee los puertos al abrirse).
+
+Qué revisa
+----------
+ 1. Equipo: espacio en disco, carpeta de XAMPP movida de sitio, permisos,
+    archivos de solo lectura.
+ 1b. Otros XAMPP: busca todos los del equipo y revisa el de D: (en el aula
+    C: está congelada). Si el otro está en marcha, lo para. Si tiene webs o
+    bases propias, hace copia de seguridad en <xampp>\_migracion_<fecha>\
+    (htdocs, mysql_data y un .sql por base) y pasa al de D: solo lo que no
+    exista: nunca pisa nada. Si solo hay XAMPP en C:, pregunta y lo copia
+    entero a D:\xampp (con la misma copia de seguridad antes).
+ 2. Visual C++ (sin él no arrancan Apache ni PHP).
+ 3. Apache: configuración (httpd -t), puertos 80/443 ocupados (IIS, Skype,
+    VMware...), servicios rotos, carpeta htdocs, log de errores.
+ 4. PHP: php.ini, extension_dir, extensiones (mysqli, pdo_mysql, mbstring,
+    openssl), carpetas de sesiones y subidas.
+ 5. MySQL: my.ini, carpeta data, puerto 3306 ocupado (otro MySQL),
+    réplica estropeada (multi-master.info), MySQL duplicados, servicios.
+    Prueba a arrancarlo y analiza el log: InnoDB dañado, Aria dañado,
+    tablas de usuarios dañadas, permisos, disco lleno, opciones mal escritas.
+ 6. phpMyAdmin: puerto y contraseña que coincidan con MySQL; abre la página
+    y mira si da error.
+ 7. Panel de XAMPP: puertos que vigila.
+ 8. localhost, otros servidores instalados y cuelgues en el Visor de eventos.
+
+Seguridad
+---------
+- Antes de cambiar un archivo se guarda una copia en
+  <xampp>\_copias_reparacion\<fecha>\
+- Antes de tocar los datos de MySQL se copia la carpeta entera en
+  <xampp>\mysql\data_copia_<fecha>
+- Solo pregunta antes de instalar Visual C++ (lo descarga de microsoft.com)
+  y de crear una carpeta de datos de MySQL vacía.
+- No para ni cambia otros programas (IIS, otro MySQL...): si ocupan un
+  puerto, mueve XAMPP a otro puerto libre y avisa de cuál.
+
+Si XAMPP no está en <unidad>:\xampp, desde PowerShell:
+  powershell -ExecutionPolicy Bypass -File herramientas\xampp-doctor.ps1 -Modo diagnostico -Xampp "D:\ruta\xampp"
+Para no arrancar Apache/MySQL de prueba, añade: -SinArranque
+
+No cierres la ventana mientras pone puntos: está esperando a MySQL.

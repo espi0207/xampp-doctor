@@ -165,6 +165,17 @@ Describe 'Guardar y copiar' {
   }
 }
 
+Describe 'Deshacer' {
+  It 'devuelve a su sitio lo de XAMPP y el hosts de Windows' {
+    Destino-De-Copia 'apache\conf\httpd.conf' | Should -Be "$X\apache\conf\httpd.conf"
+    $hosts = "$env:windir\System32\drivers\etc\hosts"
+    Destino-De-Copia ($hosts -replace ':', '') | Should -Be $hosts
+  }
+  It 'no toca nada más de fuera: <r>' -ForEach @(@{ r = 'C\Windows\System32\utilman.exe' }, @{ r = 'C\Windows\System32\drivers\etc\hosts.exe' }, @{ r = 'D\otra\cosa.txt' }) {
+    Destino-De-Copia $r | Should -BeNullOrEmpty
+  }
+}
+
 Describe 'Ejecutar programas' {
   It 'devuelve el código y la salida, y respeta los espacios' {
     $r = Ejecutar 'cmd.exe' @('/c', 'echo hola& exit 3')

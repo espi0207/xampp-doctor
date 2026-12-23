@@ -41,6 +41,8 @@ Para no arrancar Apache ni MySQL de prueba, añade `-SinArranque`.
 - Antes de cambiar un archivo guarda una copia en `<xampp>\_copias_reparacion\<fecha>\`. `3-DESHACER` usa esas copias.
 - Antes de tocar los datos de MySQL copia la carpeta entera en `<xampp>\mysql\data_copia_<fecha>`.
 - Los usuarios de MySQL creados a mano no se pierden: si sus tablas se rompen, primero las rehace el propio MySQL y, si hay que reponer las de fábrica, los guarda antes y los vuelve a poner.
+- `3-DESHACER` solo devuelve archivos de XAMPP y el `hosts` de Windows, aunque en la carpeta de copias haya otra cosa.
+- Como pide permiso de administrador y prueba a arrancar el Apache, el PHP y el MySQL de esa carpeta, úsalo en equipos de los que te fíes: si alguien ha cambiado esos programas por otros, los estarías ejecutando con todos los permisos.
 - No para ni cambia otros programas (IIS, otro MySQL…): si ocupan un puerto, mueve XAMPP a otro libre y avisa de cuál.
 
 ## Pruebas

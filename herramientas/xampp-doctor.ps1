@@ -1268,6 +1268,17 @@ function Archivos-Copia([string]$Dir) {
       $rel -notmatch '^_registros\\' -and $rel -ne 'permisos-originales.acl' })
 }
 
+# A qué archivo corresponde una copia: "apache\conf\httpd.conf" -> <xampp>\apache\conf\httpd.conf.
+# De fuera de XAMPP solo se devuelve el hosts de Windows ("C\Windows\...\hosts"), que es lo único que se cambia allí.
+# En _copias_reparacion puede escribir cualquiera que use el PC y esto se ejecuta como administrador: sin este
+# límite, bastaría con dejar ahí una carpeta "C\Windows\..." para cambiar archivos del sistema.
+function Destino-De-Copia([string]$Rel) {
+  if ($Rel -notmatch '^[A-Za-z]\\') { return (Join-Path $X $Rel) }
+  $hosts = "$env:windir\System32\drivers\etc\hosts"
+  if ($Rel -ieq ($hosts -replace ':', '')) { return $hosts }
+  return $null
+}
+
 function Deshacer {
   Seccion 'DESHACER UNA REPARACIÓN'
   $raiz = "$X\_copias_reparacion"
@@ -1292,12 +1303,11 @@ function Deshacer {
     $r = Read-Host '  Número de la reparación que quieres deshacer (Intro = 1, la última)'
     if ($r -match '^\d+$' -and [int]$r -ge 1 -and [int]$r -le $dirs.Count) { $sel = $dirs[[int]$r - 1] }
   }
-  # Qué archivo va a dónde: "apache\conf\httpd.conf" -> <xampp>\apache\conf\httpd.conf;
-  # "C\Windows\...\hosts" (fuera de XAMPP) -> C:\Windows\...\hosts
   $lista = @()
   foreach ($f in @(Archivos-Copia $sel.FullName)) {
     $rel = $f.FullName.Substring($sel.FullName.Length + 1)
-    if ($rel -match '^([A-Za-z])\\(.+)$') { $dest = "$($Matches[1]):\$($Matches[2])" } else { $dest = Join-Path $X $rel }
+    $dest = Destino-De-Copia $rel
+    if (-not $dest) { Escribir "  No se devuelve, porque está fuera de XAMPP: $rel" 'Yellow'; continue }
     $lista += [pscustomobject]@{ Copia = $f.FullName; Destino = $dest }
   }
   Escribir ''

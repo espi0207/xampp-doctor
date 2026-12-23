@@ -66,9 +66,16 @@ Probar 'no vuelve a tocar php.ini' ((Huella $ini) -eq $antes)
 
 Write-Host '=== 5. Deshacer la primera reparación ==='
 $copia = (Get-ChildItem "$Xampp\_copias_reparacion" -Directory | Sort-Object Name | Select-Object -First 1).Name
+# Algo que ha dejado otro en la carpeta de copias, para que se escriba en Windows con permisos de administrador
+$colado = "$env:windir\Temp\colado.txt"
+$trampa = "$Xampp\_copias_reparacion\$copia\" + ($colado -replace ':', '')
+New-Item -ItemType Directory -Force -Path (Split-Path -Parent $trampa) | Out-Null
+Set-Content -LiteralPath $trampa -Value 'x'
 $u = 'S' | & powershell -NoProfile -ExecutionPolicy Bypass -File $guion -Modo deshacer -Copia $copia -Xampp $Xampp 2>&1 | Out-String
 Write-Host $u
 Probar 'php.ini vuelve a estar exactamente como antes de reparar' ((Huella $ini) -eq $averiado)
+
+Probar 'no escribe en Windows lo que otro haya dejado en las copias' (-not (Test-Path -LiteralPath $colado))
 
 Write-Host ''
 Write-Host "Fallos: $script:fallos"

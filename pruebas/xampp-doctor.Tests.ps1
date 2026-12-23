@@ -82,6 +82,21 @@ Describe 'Puertos de Apache' {
   }
 }
 
+Describe 'PHP2Shell' {
+  It 'marca <v>' -ForEach @(@{ v = 'PHP 8.2.12 (cli) (built: Oct 24 2023) (ZTS Visual C++ 2019 x64)' }, @{ v = 'PHP 8.2.34' }, @{ v = 'PHP 8.5.11' }, @{ v = 'PHP 8.1.33' }, @{ v = 'PHP 7.4.33' }) {
+    Php-Sin-Parche $v | Should -BeTrue
+  }
+  It 'no marca <v>' -ForEach @(@{ v = 'PHP 8.2.35' }, @{ v = 'PHP 8.2.37' }, @{ v = 'PHP 8.3.36' }, @{ v = 'PHP 8.4.27' }, @{ v = 'PHP 8.5.12' }, @{ v = 'PHP 8.6.0' }, @{ v = 'PHP 9.0.0' }, @{ v = 'no se lee' }, @{ v = '' }) {
+    Php-Sin-Parche $v | Should -BeFalse
+  }
+  It 'sabe si Apache contesta solo a este PC' {
+    Solo-Este-Pc "#Listen 80`r`nListen 127.0.0.1:80`r`nListen [::1]:443 https`r`n" | Should -BeTrue
+    Solo-Este-Pc "Listen 127.0.0.1:80`r`nListen 443`r`n" | Should -BeFalse
+    Solo-Este-Pc "Listen 0.0.0.0:80`r`n" | Should -BeFalse
+    Solo-Este-Pc '' | Should -BeFalse
+  }
+}
+
 Describe 'phpMyAdmin' {
   It 'cambia el puerto si está y lo añade tras el host si no' {
     Poner $PmaConf "<?php`r`n`$cfg['Servers'][`$i]['host'] = '127.0.0.1';`r`n`$cfg['Servers'][`$i]['password'] = 'a`$1b';`r`n"

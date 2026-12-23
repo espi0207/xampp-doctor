@@ -54,6 +54,12 @@ $r2 = Doctor 'reparar'
 Probar 'sigue en TODO BIEN' ($r2 -match 'TODO BIEN')
 Probar 'no vuelve a tocar php.ini' ((Huella $ini) -eq $antes)
 
+Write-Host '=== 5. Deshacer la primera reparación ==='
+$copia = (Get-ChildItem "$Xampp\_copias_reparacion" -Directory | Sort-Object Name | Select-Object -First 1).Name
+$u = 'S' | & powershell -NoProfile -ExecutionPolicy Bypass -File $guion -Modo deshacer -Copia $copia -Xampp $Xampp 2>&1 | Out-String
+Write-Host $u
+Probar 'php.ini vuelve a estar exactamente como antes de reparar' ((Huella $ini) -eq $averiado)
+
 Write-Host ''
 Write-Host "Fallos: $script:fallos"
 exit $script:fallos

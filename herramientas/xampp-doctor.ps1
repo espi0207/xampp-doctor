@@ -293,6 +293,24 @@ function Puertos-Listen([string]$Texto) {
   return @($r | Select-Object -Unique)
 }
 
+# ¿Apache contesta solo a este PC? (todos los Listen con 127.0.0.1, localhost o ::1)
+function Solo-Este-Pc([string]$Texto) {
+  $l = @([regex]::Matches($Texto, '(?im)^\s*Listen\s+(\S+)') | ForEach-Object { $_.Groups[1].Value })
+  if (-not $l.Count) { return $false }
+  return -not @($l | Where-Object { $_ -notmatch '^(127\.0\.0\.1|localhost|\[::1\]):\d+$' }).Count
+}
+
+# PHP2Shell (CVE-2026-109618 y CVE-2026-109619, octubre de 2026): ejecutar código en el servidor sin contraseña.
+# Devuelve $true si esa versión de PHP no lleva el arreglo. Lo que no se sabe leer no se da por malo.
+function Php-Sin-Parche([string]$Version) {
+  $m = [regex]::Match($Version, '(\d+)\.(\d+)\.(\d+)')
+  if (-not $m.Success) { return $false }
+  $rama = [int]$m.Groups[1].Value * 100 + [int]$m.Groups[2].Value
+  $arreglado = @{ 802 = 35; 803 = 36; 804 = 27; 805 = 12 }
+  if ($arreglado.ContainsKey($rama)) { return [int]$m.Groups[3].Value -lt $arreglado[$rama] }
+  return $rama -lt 802
+}
+
 # Valores de config.inc.php de phpMyAdmin
 function Pma-Valor([string]$Texto, [string]$Clave) {
   if (-not $Texto) { return $null }
@@ -1695,7 +1713,19 @@ function Revisar-Php {
   if (-not (Test-Path -LiteralPath $PhpExe)) { Hallazgo 'php' ERROR 'Falta php\php.exe' 'PHP está incompleto: hay que reinstalar XAMPP.'; return }
   $v = Ejecutar $PhpExe @('-v') -Dir $PhpDir
   if ($CodigosDll -contains $v.Codigo) { Hallazgo 'php-dll' ERROR 'PHP no puede ni ejecutarse: le falta una DLL' 'Casi siempre es Visual C++ (mira el apartado 2).'; return }
-  Escribir "  $(($v.Salida -split "`n")[0])"
+  $linea = ($v.Salida -split "`n")[0]
+  Escribir "  $linea"
+  # Solo se informa: no es lo que impide que XAMPP funcione, y cambiar de PHP a medias rompería más que arregla.
+  if (Php-Sin-Parche $linea) {
+    if (Solo-Este-Pc ((Leer $HttpdConf) + "`n" + (Leer $SslConf))) {
+      Hallazgo 'php2shell' INFO 'Este PHP tiene un fallo grave conocido (PHP2Shell), pero Apache solo contesta a este PC'
+    }
+    else {
+      Hallazgo 'php2shell' INFO 'Este PHP tiene un fallo grave conocido (PHP2Shell): no lo dejes a la vista de otros' ("Quien llegue a este Apache por la red podría ejecutar programas en el PC. No abras sus puertos en el router y`n" +
+        "apágalo al acabar. Si nadie más tiene que entrar, en httpd.conf cambia «Listen $PuertoApache» por «Listen 127.0.0.1:$PuertoApache»`n" +
+        '(y lo mismo con el de httpd-ssl.conf). El arreglo de verdad es un XAMPP con PHP 8.2.35 o más nuevo.')
+    }
+  }
 
   if (-not (Test-Path -LiteralPath $PhpIni)) {
     Hallazgo 'phpini' ERROR 'Falta php\php.ini' 'Sin él, PHP arranca sin extensiones (ni mysqli) y phpMyAdmin no funciona.' -Arreglo $ArregloPhpIni -QueHace 'crearlo a partir de php.ini-development con las extensiones de siempre'

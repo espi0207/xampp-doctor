@@ -30,7 +30,7 @@ Para no arrancar Apache ni MySQL de prueba, añade `-SinArranque`.
 2. **Otros XAMPP**: busca todos los del equipo. Si hay uno en `C:` (congelada en muchas aulas) y otro en `D:`, para el de `C:`, hace copia de seguridad de sus webs y bases y pasa al de `D:` solo lo que no exista.
 3. **Visual C++**: sin él no arrancan Apache ni PHP.
 4. **Apache**: configuración (`httpd -t`), puertos 80/443 ocupados (IIS, Skype, VMware…), servicios rotos, `htdocs`, log de errores. Si hay un error en la configuración, desactiva solo esa línea o ese bloque.
-5. **PHP**: `php.ini`, `extension_dir`, extensiones (mysqli, pdo_mysql, mbstring, openssl), carpetas de sesiones y subidas.
+5. **PHP**: `php.ini`, `extension_dir`, extensiones (mysqli, pdo_mysql, mbstring, openssl), carpetas de sesiones y subidas. Avisa si esa versión de PHP tiene el fallo PHP2Shell (CVE-2026-109618).
 6. **MySQL / MariaDB**: `my.ini`, carpeta `data`, puerto 3306 ocupado por otro MySQL, réplica estropeada (`multi-master.info`), servicios duplicados. Prueba a arrancarlo y lee el error: InnoDB o Aria dañados, tablas de usuarios dañadas, falta `root@localhost`, permisos, disco lleno.
 7. **phpMyAdmin**: que el puerto y la contraseña coincidan con MySQL; abre la página y mira si da error.
 8. **Panel de XAMPP**: los puertos que vigila (lo cierra y lo vuelve a abrir, porque solo lee los puertos al abrirse).

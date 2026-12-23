@@ -82,6 +82,34 @@ Describe 'Puertos de Apache' {
   }
 }
 
+Describe 'Extensiones de PHP' {
+  It 'no activa la copia comentada si ya hay una activa' {
+    Poner $PhpIni "[PHP]`r`nextension=openssl`r`n;extension=openssl`r`n"
+    & $ArregloExtensiones @{ Faltan = @('openssl') }
+    Leer $PhpIni | Should -Be "[PHP]`r`nextension=openssl`r`n;extension=openssl`r`n"
+  }
+  It 'si está comentada dos veces, activa solo una' {
+    Poner $PhpIni "[PHP]`r`n;extension=mysqli`r`n;extension=mysqli`r`n"
+    & $ArregloExtensiones @{ Faltan = @('mysqli') }
+    Leer $PhpIni | Should -Be "[PHP]`r`nextension=mysqli`r`n;extension=mysqli`r`n"
+  }
+  It 'si no está, la añade' {
+    Poner $PhpIni "[PHP]`r`nx=1`r`n"
+    & $ArregloExtensiones @{ Faltan = @('mbstring') }
+    ([regex]::Matches((Leer $PhpIni), '(?m)^extension=mbstring\r?$')).Count | Should -Be 1
+  }
+  It 'quita las repetidas sin tocar las que se parecen' {
+    Poner $PhpIni "extension=mysqli`r`nextension=pdo_mysql`r`nextension=php_mysqli.dll`r`n;extension=mysqli`r`nextension=mysqli`r`n"
+    & $ArregloExtDobles @{ Ext = @('mysqli') }
+    Leer $PhpIni | Should -Be "extension=mysqli`r`nextension=pdo_mysql`r`n;extension=php_mysqli.dll`r`n;extension=mysqli`r`n;extension=mysqli`r`n"
+  }
+  It 'corrige extension_dir sin estropear los saltos de línea' {
+    Poner $PhpIni "a=1`r`nextension_dir=`"C:\no\existe`"`r`nb=2`r`n"
+    & $ArregloExtDir @{}
+    Leer $PhpIni | Should -Be "a=1`r`nextension_dir=`"$PhpDir\ext`"`r`nb=2`r`n"
+  }
+}
+
 Describe 'PHP2Shell' {
   It 'marca <v>' -ForEach @(@{ v = 'PHP 8.2.12 (cli) (built: Oct 24 2023) (ZTS Visual C++ 2019 x64)' }, @{ v = 'PHP 8.2.34' }, @{ v = 'PHP 8.5.11' }, @{ v = 'PHP 8.1.33' }, @{ v = 'PHP 7.4.33' }) {
     Php-Sin-Parche $v | Should -BeTrue

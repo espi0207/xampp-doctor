@@ -31,6 +31,8 @@ $r = Doctor 'reparar'
 Probar 'acaba en TODO BIEN' ($r -match 'TODO BIEN')
 $m = & "$Xampp\php\php.exe" -c $ini -m 2>&1 | Out-String
 Probar 'PHP vuelve a cargar mysqli' ($m -match '(?m)^mysqli\s*$')
+Probar 'sin avisos ni extensiones repetidas' ($m -notmatch 'Warning')
+if ($script:fallos) { Write-Host ($m.Substring(0, [Math]::Min(1500, $m.Length))) }
 
 Write-Host '=== 3. La web y phpMyAdmin contestan de verdad ==='
 $puerto = [regex]::Match([IO.File]::ReadAllText("$Xampp\apache\conf\httpd.conf"), '(?m)^Listen (?:\S+:)?(\d+)').Groups[1].Value

@@ -1387,7 +1387,7 @@ $ArregloPhpIni = {
 $ArregloExtDir = {
   param($d)
   $t = Leer $PhpIni
-  $n = [regex]::Replace($t, '(?im)^\s*extension_dir\s*=.*$', ('extension_dir="' + $PhpDir + '\ext"'))
+  $n = [regex]::Replace($t, '(?im)^[ \t]*extension_dir[ \t]*=[^\r\n]*', ('extension_dir="' + $PhpDir + '\ext"'))
   if ($n -ne $t) { Guardar $PhpIni $n }
 }
 
@@ -1412,12 +1412,29 @@ $ArregloExtensiones = {
   $n = $t
   foreach ($e in $d.Faltan) {
     $rx = "(?im)^[ \t]*;[ \t]*(extension[ \t]*=[ \t]*(?:php_)?$e(?:\.dll)?)[ \t]*(?=\r?$)"
-    if ([regex]::IsMatch($n, $rx)) { $n = [regex]::Replace($n, $rx, '$1') }
-    elseif (-not [regex]::IsMatch($n, "(?im)^\s*extension\s*=\s*(?:php_)?$e(?:\.dll)?\s*$")) {
+    # Si ya está activa no se toca (falla por otra cosa, p. ej. extension_dir). Si está comentada varias
+    # veces, como en el php.ini de XAMPP, se activa solo la primera: dos veces da «already loaded».
+    if ([regex]::IsMatch($n, "(?im)^\s*extension\s*=\s*(?:php_)?$e(?:\.dll)?\s*$")) { continue }
+    if ([regex]::IsMatch($n, $rx)) { $n = ([regex]$rx).Replace($n, '$1', 1) }
+    else {
       $n = [regex]::Replace($n, '(?im)^(\s*\[PHP\]\s*)$', "`$1`r`nextension=$e")
     }
   }
   if ($n -ne $t) { Guardar $PhpIni $n }
+}
+
+# Extensiones puestas dos veces en php.ini («Module "x" is already loaded»): se queda la primera
+$ArregloExtDobles = {
+  param($d)
+  $t = Leer $PhpIni
+  $n = $t
+  foreach ($e in $d.Ext) {
+    $rx = '(?im)^([ \t]*extension[ \t]*=[ \t]*"?(?:php_)?' + [regex]::Escape($e) + '(?:\.dll)?"?[ \t]*)(?=\r?$)'
+    $primera = [regex]::Match($n, $rx)
+    if ($primera.Success) { $n = ([regex]$rx).Replace($n, ';$1', -1, $primera.Index + $primera.Length) }
+  }
+  if ($n -ne $t) { Guardar $PhpIni $n; Escribir "        Quitadas las repetidas: $($d.Ext -join ', ')" }
+  else { Escribir '        No encuentro las repetidas en php.ini.' 'Yellow' }
 }
 
 # Error de sintaxis en la configuración de Apache (lo típico: un host virtual mal escrito). Se desactiva
@@ -1713,7 +1730,9 @@ function Revisar-Php {
   if (-not (Test-Path -LiteralPath $PhpExe)) { Hallazgo 'php' ERROR 'Falta php\php.exe' 'PHP está incompleto: hay que reinstalar XAMPP.'; return }
   $v = Ejecutar $PhpExe @('-v') -Dir $PhpDir
   if ($CodigosDll -contains $v.Codigo) { Hallazgo 'php-dll' ERROR 'PHP no puede ni ejecutarse: le falta una DLL' 'Casi siempre es Visual C++ (mira el apartado 2).'; return }
-  $linea = ($v.Salida -split "`n")[0]
+  # Con php.ini estropeado, delante de la versión salen avisos
+  $linea = @(($v.Salida -split "`r?`n") -match '^PHP \d+\.\d+')[0]
+  if (-not $linea) { $linea = ($v.Salida -split "`n")[0] }
   Escribir "  $linea"
   # Solo se informa: no es lo que impide que XAMPP funcione, y cambiar de PHP a medias rompería más que arregla.
   if (Php-Sin-Parche $linea) {
@@ -1756,8 +1775,12 @@ function Revisar-Php {
       if ($deOtraVersion -or $noEsta) { $rotas += $nom }
     }
   }
+  $dobles = @([regex]::Matches(($avisos -join "`n"), 'Module "([^"]+)" is already loaded') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique)
   if ($avisos.Count -and $rotas.Count) {
     Hallazgo 'php-avisos' AVISO "PHP no puede cargar estas extensiones de php.ini: $($rotas -join ', ')" (($avisos | Select-Object -First 5) -join "`n") -Arreglo $ArregloExtRotas -Datos @{ Ext = $rotas } -QueHace 'desactivarlas en php.ini (queda copia y se puede deshacer)'
+  }
+  elseif ($dobles.Count) {
+    Hallazgo 'php-dobles' AVISO "Extensiones puestas dos veces en php.ini: $($dobles -join ', ')" 'PHP funciona, pero da un aviso cada vez que arranca.' -Arreglo $ArregloExtDobles -Datos @{ Ext = $dobles } -QueHace 'dejar solo una de cada'
   }
   elseif ($avisos.Count) { Hallazgo 'php-avisos' AVISO 'PHP da avisos al arrancar' (($avisos | Select-Object -First 5) -join "`n") }
   $faltan = @()

@@ -1,0 +1,27 @@
+name: ZIP para el pen
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar el ZIP y publicarlo
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $d = "xampp-doctor"
+          New-Item -ItemType Directory $d | Out-Null
+          Copy-Item *.bat, LEEME.txt, LICENSE, herramientas $d -Recurse
+          Compress-Archive $d "$d.zip"
+          $h = (Get-FileHash "$d.zip" -Algorithm SHA256).Hash.ToLower()
+          "$h  $d.zip" | Out-File "$d.zip.sha256" -Encoding ascii
+          gh release create $env:GITHUB_REF_NAME "$d.zip" "$d.zip.sha256" --title "xampp-doctor $env:GITHUB_REF_NAME" --generate-notes
+          if ($LASTEXITCODE) { exit 1 }

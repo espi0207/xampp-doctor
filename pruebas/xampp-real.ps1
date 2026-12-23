@@ -40,7 +40,8 @@ if ($script:fallos) { Write-Host ($m.Substring(0, [Math]::Min(1500, $m.Length)))
 Write-Host '=== 3. La web y phpMyAdmin contestan de verdad ==='
 $puerto = [regex]::Match([IO.File]::ReadAllText("$Xampp\apache\conf\httpd.conf"), '(?m)^Listen (?:\S+:)?(\d+)').Groups[1].Value
 $a = Start-Process "$Xampp\apache\bin\httpd.exe" -WorkingDirectory $Xampp -PassThru -WindowStyle Hidden
-$b = Start-Process "$Xampp\mysql\bin\mysqld.exe" -ArgumentList "--defaults-file=`"$my`"", '--standalone' -WorkingDirectory $Xampp -PassThru -WindowStyle Hidden
+# Con la salida a un archivo: sin ella, MariaDB escribe su log dentro de multi-master.info y a veces se cierra
+$b = Start-Process "$Xampp\mysql\bin\mysqld.exe" -ArgumentList "--defaults-file=`"$my`"", '--standalone' -WorkingDirectory $Xampp -PassThru -WindowStyle Hidden -RedirectStandardOutput "$env:TEMP\my.out" -RedirectStandardError "$env:TEMP\my.err"
 $pagina = ''
 foreach ($i in 1..20) {
   Start-Sleep 2

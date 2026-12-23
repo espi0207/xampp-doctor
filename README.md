@@ -2,7 +2,7 @@
 
 Diagnostica y repara XAMPP en Windows con un doble clic. Pensado para las aulas de informática, donde XAMPP falla a menudo (MySQL que no arranca, puertos ocupados, phpMyAdmin que no conecta…) y no hay tiempo de arreglarlo a mano PC por PC.
 
-Se lleva en un pen: lo ejecutas en el PC que falla y deja un informe en la carpeta `informes`.
+**[Descargar el ZIP](https://github.com/espi0207/xampp-doctor/releases/latest/download/xampp-doctor.zip)**, descomprimirlo en un pen y listo: lo ejecutas en el PC que falla y deja un informe en la carpeta `informes`.
 
 ## Cómo se usa
 
@@ -42,6 +42,16 @@ Para no arrancar Apache ni MySQL de prueba, añade `-SinArranque`.
 - Antes de tocar los datos de MySQL copia la carpeta entera en `<xampp>\mysql\data_copia_<fecha>`.
 - Los usuarios de MySQL creados a mano no se pierden: si sus tablas se rompen, primero las rehace el propio MySQL y, si hay que reponer las de fábrica, los guarda antes y los vuelve a poner.
 - No para ni cambia otros programas (IIS, otro MySQL…): si ocupan un puerto, mueve XAMPP a otro libre y avisa de cuál.
+
+## Pruebas
+
+En cada cambio, GitHub prueba en Windows las piezas que leen y cambian la configuración (puertos, `my.ini`, phpMyAdmin, rutas y copias) sobre un XAMPP de mentira. Para lanzarlas en tu equipo, con Pester 5:
+
+```powershell
+Invoke-Pester pruebas -Output Detailed
+```
+
+La reparación completa se probó a mano, estropeando XAMPP a propósito en una máquina virtual.
 
 ## Requisitos
 

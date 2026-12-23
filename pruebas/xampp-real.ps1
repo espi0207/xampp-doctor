@@ -46,7 +46,13 @@ foreach ($i in 1..20) {
   Start-Sleep 2
   try { $pagina = (Invoke-WebRequest "http://127.0.0.1:$puerto/phpmyadmin/" -UseBasicParsing -TimeoutSec 20).Content; if ($pagina -match 'information_schema|server_databases') { break } } catch { $pagina = "$_" }
 }
-Probar "phpMyAdmin entra en MySQL (puerto $puerto)" ($pagina -match 'information_schema|server_databases')
+$entra = $pagina -match 'information_schema|server_databases'
+Probar "phpMyAdmin entra en MySQL (puerto $puerto)" $entra
+if (-not $entra) {
+  Write-Host "    vueltas: $i; httpd cerrado: $($a.HasExited); mysqld cerrado: $($b.HasExited)"
+  Write-Host "    página: $(($pagina -replace '<[^>]+>', ' ' -replace '\s+', ' ').Trim() -replace '^(.{600}).*$', '$1')"
+  Get-Content "$Xampp\mysql\data\mysql_error.log", "$Xampp\apache\logs\error.log" -Tail 12 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "    $_" }
+}
 & "$Xampp\mysql\bin\mysqladmin.exe" "--defaults-file=$my" -u root shutdown 2>&1 | Out-Null
 Get-Process httpd -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Xampp\*" } | Stop-Process -Force
 $b.WaitForExit(30000) | Out-Null

@@ -1329,7 +1329,7 @@ function Revisar-OtrosXampp {
     if ($dest) {
       Hallazgo 'xampp-en-sistema' ERROR "XAMPP está en $sis, la unidad del sistema" "$exp`nDebe estar en $dest." -Arreglo $ArregloMoverAD -Datos @{ Destino = $dest; Exclusivo = $true } -QueHace "copia de seguridad de htdocs y bases, y pasarlo entero a $dest ajustando sus rutas" -Arriesgado
     }
-    else { Hallazgo 'xampp-en-sistema' AVISO "XAMPP está en $sis, la unidad del sistema" "$exp`nNo hay otra unidad fija donde ponerlo." }
+    else { Hallazgo 'xampp-en-sistema' INFO "XAMPP está en $sis, la unidad del sistema" "No hay otra unidad fija, así que está bien ahí. Solo si $sis está congelada (pasa en aulas) se pierde lo guardado al reiniciar." }
   }
   foreach ($o in $OtrosXampp) {
     $proc = @(Procesos-De $o)
@@ -1682,7 +1682,7 @@ function Revisar-Apache {
     if (-not (Test-Path -LiteralPath $exe)) {
       Hallazgo "svc-$($s.Name)" ERROR "El servicio $($s.Name) apunta a un Apache que ya no existe" $exe -Arreglo $ArregloBorrarServicio -Datos @{ Nombre = $s.Name } -QueHace 'borrar ese servicio roto'
     }
-    elseif (-not $exe.StartsWith("$X\", [StringComparison]::OrdinalIgnoreCase)) { Hallazgo "svc-$($s.Name)" AVISO "Hay otro Apache instalado como servicio: $($s.Name) ($($s.State))" $exe }
+    elseif (-not $exe.StartsWith("$X\", [StringComparison]::OrdinalIgnoreCase)) { Hallazgo "svc-$($s.Name)" $(if ($s.State -eq 'Running') { 'AVISO' } else { 'INFO' }) "Hay otro Apache instalado como servicio: $($s.Name) ($($s.State))" $exe }
     else { Hallazgo "svc-$($s.Name)" INFO "Apache de XAMPP instalado como servicio $($s.Name) ($($s.State), inicio $($s.StartMode))" }
   }
 
@@ -1947,7 +1947,7 @@ function Revisar-Red {
     $mods = @($cuelgues | ForEach-Object {
         if ($_.Message -match '(?im)^.*(m[oó]dulo con errores|faulting module name)[^:]*:\s*([^,\r\n]+)') { $Matches[2].Trim() }
       } | Select-Object -Unique)
-    Hallazgo 'cuelgues' AVISO "Apache/MySQL/PHP se han colgado $($cuelgues.Count) veces esta semana" ("Módulos culpables: " + ($mods -join ', '))
+    Hallazgo 'cuelgues' INFO "Apache/MySQL/PHP se han colgado $($cuelgues.Count) veces esta semana" ("Módulos culpables: " + ($mods -join ', '))
   }
   Detalle '--- Visor de eventos: errores de Apache/MySQL (7 días, máx. 15) ---'
   $ev | Select-Object -First 15 | ForEach-Object { Detalle ("{0}  {1}: {2}" -f $_.TimeCreated, $_.ProviderName, (($_.Message -split "`r?`n")[0])) }

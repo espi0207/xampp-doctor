@@ -53,3 +53,27 @@ jobs:
             if ($t -match "(?<!`r)`n") { Write-Host "$($f.Name) tiene saltos LF"; exit 1 }
           }
           Write-Host 'Todos los .bat con CRLF'
+
+  xampp-real:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: XAMPP guardado de otra vez
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: x.zip
+          key: xampp-portable-8.2.12
+      - name: Bajar XAMPP 8.2.12
+        if: steps.cache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          curl.exe -fsSL --retry 3 -o x.zip "https://sourceforge.net/projects/xampp/files/XAMPP%20Windows/8.2.12/xampp-portable-windows-x64-8.2.12-0-VS16.zip/download"
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Averiar, reparar y comprobar
+        shell: powershell
+        run: |
+          7z x x.zip -oC:\ -y | Out-Null
+          powershell -NoProfile -ExecutionPolicy Bypass -File pruebas\xampp-real.ps1 -Xampp C:\xampp
+          exit $LASTEXITCODE

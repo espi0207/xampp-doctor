@@ -11,7 +11,7 @@ jobs:
   comprobar:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Sintaxis en Windows PowerShell 5.1
         shell: powershell
@@ -58,10 +58,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: XAMPP guardado de otra vez
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: x.zip
           key: xampp-portable-8.2.12
@@ -71,6 +71,11 @@ jobs:
         run: |
           curl.exe -fsSL --retry 3 -o x.zip "https://sourceforge.net/projects/xampp/files/XAMPP%20Windows/8.2.12/xampp-portable-windows-x64-8.2.12-0-VS16.zip/download"
           if ($LASTEXITCODE) { exit 1 }
+      - name: Es el archivo auténtico
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash x.zip -Algorithm SHA256).Hash
+          if ($h -ne 'CE3BDF852BD62C7363CB51D66E709B6A9BF5F3EA59BC1712FFDA11D9238E5651') { Write-Host "La huella no coincide: $h"; exit 1 }
       - name: Averiar, reparar y comprobar
         shell: powershell
         run: |

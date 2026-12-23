@@ -29,7 +29,10 @@ Probar 'no ha cambiado php.ini' ((Huella $ini) -eq $averiado)
 Write-Host '=== 2. Reparación ==='
 $r = Doctor 'reparar'
 Probar 'acaba en TODO BIEN' ($r -match 'TODO BIEN')
+# XAMPP usa rutas sin letra de unidad (\xampp\...): hay que estar en la suya
+Push-Location $Xampp
 $m = & "$Xampp\php\php.exe" -c $ini -m 2>&1 | Out-String
+Pop-Location
 Probar 'PHP vuelve a cargar mysqli' ($m -match '(?m)^mysqli\s*$')
 Probar 'sin avisos ni extensiones repetidas' ($m -notmatch 'Warning')
 if ($script:fallos) { Write-Host ($m.Substring(0, [Math]::Min(1500, $m.Length))) }
